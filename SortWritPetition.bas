@@ -3,6 +3,8 @@ Sub SortWritPetitionData()
     '
     ' SortWritPetitionData Macro
     ' Sorts Writ Petition data by custom office order
+    ' Preserves formatting and alignment
+    ' Sort starts from Row 5
     '
     
     Dim ws As Worksheet
@@ -11,7 +13,9 @@ Sub SortWritPetitionData()
     Dim sortOrder As Variant
     Dim dataRange As Range
     Dim grandTotalRow As Long
-    Dim tempRow As Range
+    Dim dataStart As Long
+    Dim sortEndRow As Long
+    Dim helperCol As Long
     
     ' Define the custom sort order
     sortOrder = Array( _
@@ -38,25 +42,37 @@ Sub SortWritPetitionData()
     ' Set reference to active worksheet
     Set ws = ActiveSheet
     
+    ' Disable screen updates for performance
+    Application.ScreenUpdating = False
+    
     ' Find the last row with data
     lastRow = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
     
+    ' Data starts from Row 5
+    dataStart = 5
+    
     ' Find Grand Total row
     grandTotalRow = 0
-    For i = lastRow To 1 Step -1
+    For i = lastRow To dataStart Step -1
         If ws.Cells(i, 1).Value = "Grand Total" Then
             grandTotalRow = i
             Exit For
         End If
     Next i
     
+    ' Determine the actual last data row (before Grand Total if it exists)
+    If grandTotalRow > 0 Then
+        sortEndRow = grandTotalRow - 1
+    Else
+        sortEndRow = lastRow
+    End If
+    
     ' Add helper column for sort order
-    Dim helperCol As Long
     helperCol = ws.UsedRange.Columns.Count + 1
     
     ' Fill helper column with sort order indices
-    For i = 1 To lastRow
-        If ws.Cells(i, 1).Value <> "Grand Total" And ws.Cells(i, 1).Value <> "" Then
+    For i = dataStart To sortEndRow
+        If ws.Cells(i, 1).Value <> "" Then
             ' Find the index in sortOrder array
             Dim j As Long
             Dim found As Boolean
@@ -77,29 +93,8 @@ Sub SortWritPetitionData()
         End If
     Next i
     
-    ' Set data range (excluding headers and Grand Total)
-    Dim dataStart As Long
-    dataStart = 1
-    
-    ' Find actual data start (skip header rows)
-    For i = 1 To lastRow
-        If ws.Cells(i, 1).Value <> "" And ws.Cells(i, 1).Value <> "Department Names" Then
-            dataStart = i
-            Exit For
-        End If
-    Next i
-    
-    ' Sort data if we have rows to sort
-    If dataStart < lastRow Then
-        ' Determine sort range (exclude Grand Total if present)
-        Dim sortEndRow As Long
-        If grandTotalRow > 0 Then
-            sortEndRow = grandTotalRow - 1
-        Else
-            sortEndRow = lastRow
-        End If
-        
-        ' Create sort range
+    ' Create sort range from Row 5 to last data row
+    If dataStart <= sortEndRow Then
         Set dataRange = ws.Range(ws.Cells(dataStart, 1), ws.Cells(sortEndRow, helperCol))
         
         ' Sort by helper column
@@ -117,9 +112,13 @@ Sub SortWritPetitionData()
     ' Delete helper column
     ws.Columns(helperCol).Delete
     
+    ' Re-enable screen updates
+    Application.ScreenUpdating = True
+    
     ' Show completion message
     MsgBox "Writ Petition data sorted successfully!" & vbCrLf & _
-           "Offices arranged in custom order.", vbInformation, "Sort Complete"
+           "Sorted from Row 5 onwards." & vbCrLf & _
+           "Formatting and alignment preserved.", vbInformation, "Sort Complete"
     
 End Sub
 
@@ -154,7 +153,7 @@ Sub DisplaySortOrder()
         "ADLR OFFICE KUNDGOL", _
         "ADLR OFFICE NAVALGUND")
     
-    message = "Sort Order Applied:" & vbCrLf & vbCrLf
+    message = "Sort Order Applied (Starting from Row 5):" & vbCrLf & vbCrLf
     
     For i = LBound(sortOrder) To UBound(sortOrder)
         message = message & (i + 1) & ". " & sortOrder(i) & vbCrLf
